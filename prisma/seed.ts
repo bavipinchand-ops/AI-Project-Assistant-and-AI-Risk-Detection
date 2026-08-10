@@ -467,7 +467,7 @@ async function main() {
       ["2026-08-03", "MEP sleeve marking completed; conduit chase samples reviewed.", 31, "Electrical conduit bundles received.", "Temporary lighting improved."],
       ["2026-08-07", "Masonry started along east elevation; material shortfall noted.", 29, "Bricks first truck unloaded.", "Dust netting added on east side."],
       ["2026-08-10", "Slab pour preparation, rebar cover verification, and site cleaning completed.", 33, "Sand delayed; alternate vendor contacted.", "Toolbox talk on concrete pour safety."],
-    ].map(([reportDate, workCompleted, workersPresent, materialsReceived, safetyObservations]) =>
+    ] as const).map(([reportDate, workCompleted, workersPresent, materialsReceived, safetyObservations]) =>
       prisma.dailySiteReport.create({
         data: {
           projectId: project.id,
