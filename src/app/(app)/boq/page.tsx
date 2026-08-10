@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Download, Pencil, Plus, Trash2 } from "lucide-react";
 import { useProject } from "@/components/providers/project-provider";
@@ -101,7 +101,7 @@ export default function BoqPage() {
     variance: items.reduce((sum, item) => sum + toNumber(item.variance), 0),
   }), [items]);
 
-  async function loadItems() {
+  const loadItems = useCallback(async () => {
     if (!projectId) return;
     setLoading(true);
     setError(null);
@@ -116,11 +116,11 @@ export default function BoqPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [category, projectId, search]);
 
   useEffect(() => {
     void loadItems();
-  }, [projectId, search, category]);
+  }, [loadItems]);
 
   async function saveItem(payload: Record<string, string | number>) {
     if (!projectId) return;

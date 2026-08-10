@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Upload } from "lucide-react";
 import { useProject } from "@/components/providers/project-provider";
@@ -38,7 +38,7 @@ export default function PhotosPage() {
   const [open, setOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  async function loadPhotos() {
+  const loadPhotos = useCallback(async () => {
     if (!projectId) return;
     setLoading(true);
     setError(null);
@@ -53,11 +53,11 @@ export default function PhotosPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [category, date, projectId]);
 
   useEffect(() => {
     void loadPhotos();
-  }, [projectId, category, date]);
+  }, [loadPhotos]);
 
   async function uploadPhoto(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

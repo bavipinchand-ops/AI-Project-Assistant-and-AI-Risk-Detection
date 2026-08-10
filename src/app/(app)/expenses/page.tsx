@@ -35,7 +35,7 @@ export default function ExpensesPage() {
   const { data, loading, error, refresh } = useProjectResource<ExpensesResponse>(projectId, "/expenses");
   const [open, setOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const expenses = data?.expenses ?? [];
+  const expenses = useMemo(() => data?.expenses ?? [], [data?.expenses]);
 
   const totals = useMemo(() => ({
     approved: expenses.filter((e) => e.status === "APPROVED").reduce((sum, e) => sum + toNumber(e.amount), 0),

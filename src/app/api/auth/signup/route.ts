@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import bcrypt from "bcryptjs";
-import { createHash, randomBytes } from "crypto";
+import { randomBytes } from "crypto";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { ApiError, jsonError, jsonOk, rateLimit } from "@/lib/api";

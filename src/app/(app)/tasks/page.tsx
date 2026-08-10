@@ -117,7 +117,7 @@ export default function TasksPage() {
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const tasks = data?.tasks ?? [];
+  const tasks = useMemo(() => data?.tasks ?? [], [data?.tasks]);
   const groupedByMonth = useMemo(() => {
     return tasks.reduce<Record<string, Task[]>>((acc, task) => {
       const key = task.dueDate
