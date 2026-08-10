@@ -1,0 +1,151 @@
+import { describe, expect, it } from "vitest";
+import {
+  calcBoqEstimatedAmount,
+  calcBoqVariance,
+  calcBudgetVariance,
+  calcProjectCompletion,
+  calcProjectHealth,
+  calcRemainingBudget,
+  daysBetween,
+  isDelayedMaterial,
+  isDelayedTask,
+  isOverdueIssue,
+  toNumber,
+} from "@/lib/calculations";
+
+const date = (value: string) => new Date(`${value}T00:00:00.000Z`);
+
+describe("calculation helpers", () => {
+  it("normalizes money-like values to numbers", () => {
+    expect(toNumber(1250)).toBe(1250);
+    expect(toNumber("4500.25")).toBe(4500.25);
+    expect(toNumber({ toString: () => "980.5" })).toBe(980.5);
+    expect(toNumber(null)).toBe(0);
+    expect(toNumber("not-a-number")).toBe(0);
+  });
+
+  it("calculates BOQ estimated amount and variance", () => {
+    expect(calcBoqEstimatedAmount(125.5, 42.25)).toBe(5302.38);
+    expect(calcBoqVariance(5600, 5302.38)).toBe(297.62);
+    expect(calcBoqVariance("5000", "5500")).toBe(-500);
+  });
+
+  it("calculates budget remaining and spend variance", () => {
+    expect(calcRemainingBudget(4_500_000, 2_850_000)).toBe(1_650_000);
+    // Variance = actualSpend − budget (positive = overspend)
+    expect(calcBudgetVariance(4_500_000, 2_850_000)).toBe(-1_650_000);
+    expect(calcBudgetVariance(4_500_000, 4_900_000)).toBe(400_000);
+  });
+
+  it("averages task completion percentages", () => {
+    expect(calcProjectCompletion([100, 80, 60, 40])).toBe(70);
+    expect(calcProjectCompletion([])).toBe(0);
+  });
+
+  it("detects delayed tasks only when incomplete and past due", () => {
+    const today = date("2026-08-10");
+
+    expect(isDelayedTask({ today, dueDate: date("2026-08-09"), status: "IN_PROGRESS" })).toBe(
+      true
+    );
+    expect(isDelayedTask({ today, dueDate: date("2026-08-09"), status: "COMPLETED" })).toBe(
+      false
+    );
+    expect(isDelayedTask({ today, dueDate: date("2026-08-10"), status: "BLOCKED" })).toBe(false);
+    expect(isDelayedTask({ today, dueDate: null, status: "IN_PROGRESS" })).toBe(false);
+  });
+
+  it("detects delayed materials unless delivered or cancelled", () => {
+    const today = date("2026-08-10");
+
+    expect(
+      isDelayedMaterial({ today, requiredDate: date("2026-08-01"), status: "ORDERED" })
+    ).toBe(true);
+    expect(
+      isDelayedMaterial({ today, requiredDate: date("2026-08-01"), status: "DELIVERED" })
+    ).toBe(false);
+    expect(
+      isDelayedMaterial({ today, requiredDate: date("2026-08-01"), status: "CANCELLED" })
+    ).toBe(false);
+    expect(
+      isDelayedMaterial({ today, requiredDate: date("2026-08-10"), status: "REQUESTED" })
+    ).toBe(false);
+  });
+
+  it("detects overdue issues only while unresolved", () => {
+    const today = date("2026-08-10");
+
+    expect(isOverdueIssue({ today, dueDate: date("2026-08-08"), status: "OPEN" })).toBe(true);
+    expect(isOverdueIssue({ today, dueDate: date("2026-08-08"), status: "RESOLVED" })).toBe(
+      false
+    );
+    expect(isOverdueIssue({ today, dueDate: date("2026-08-08"), status: "CLOSED" })).toBe(false);
+    expect(isOverdueIssue({ today, dueDate: undefined, status: "OPEN" })).toBe(false);
+  });
+
+  it("returns project health status across schedule, budget, procurement, and issue risks", () => {
+    expect(
+      calcProjectHealth({
+        delayedTasks: 0,
+        budget: 4_500_000,
+        actualSpend: 2_000_000,
+        delayedMaterials: 0,
+        criticalOpenIssues: 0,
+        overdueIssues: 0,
+      }).status
+    ).toBe("HEALTHY");
+
+    // 1 delayed task (−5) + 2 delayed materials (−10) = 85 → HEALTHY
+    expect(
+      calcProjectHealth({
+        delayedTasks: 1,
+        budget: 4_500_000,
+        actualSpend: 4_500_000,
+        delayedMaterials: 2,
+        criticalOpenIssues: 0,
+        overdueIssues: 0,
+      }).status
+    ).toBe("HEALTHY");
+
+    // 3 delayed tasks (−15) + ~7% overspend (−15) + 2 materials (−10) + 1 overdue (−5) = 55 → AT_RISK
+    expect(
+      calcProjectHealth({
+        delayedTasks: 3,
+        budget: 4_500_000,
+        actualSpend: 4_800_000,
+        delayedMaterials: 2,
+        criticalOpenIssues: 0,
+        overdueIssues: 1,
+      }).status
+    ).toBe("AT_RISK");
+
+    // >15% overspend (−25) + 2 critical (−20) = 55 → AT_RISK
+    expect(
+      calcProjectHealth({
+        delayedTasks: 0,
+        budget: 4_500_000,
+        actualSpend: 5_300_000,
+        delayedMaterials: 0,
+        criticalOpenIssues: 2,
+        overdueIssues: 0,
+      }).status
+    ).toBe("AT_RISK");
+
+    // Heavy penalties → CRITICAL
+    expect(
+      calcProjectHealth({
+        delayedTasks: 5,
+        budget: 4_500_000,
+        actualSpend: 5_500_000,
+        delayedMaterials: 4,
+        criticalOpenIssues: 2,
+        overdueIssues: 3,
+      }).status
+    ).toBe("CRITICAL");
+  });
+
+  it("calculates whole-day date differences in UTC", () => {
+    expect(daysBetween(date("2026-08-01"), date("2026-08-10"))).toBe(9);
+    expect(daysBetween(new Date("2026-08-01T18:30:00.000Z"), date("2026-08-10"))).toBe(9);
+  });
+});
