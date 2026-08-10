@@ -101,7 +101,7 @@ describe("calculation helpers", () => {
         delayedTasks: 1,
         budget: 4_500_000,
         actualSpend: 4_500_000,
-        delayedMaterials: 1,
+        delayedMaterials: 2,
         criticalOpenIssues: 0,
         overdueIssues: 0,
       })
