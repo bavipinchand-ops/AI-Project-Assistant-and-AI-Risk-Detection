@@ -456,7 +456,7 @@ async function main() {
   });
 
   const reports = await Promise.all(
-    [
+    ([
       ["2026-06-15", "Excavation completed in west footing line; soil disposal continued.", 18, "Survey pegs reset after rain.", "No incidents. Barricades checked."],
       ["2026-06-22", "PCC completed below main footings.", 22, "Cement and aggregate received.", "Mixer guard inspected."],
       ["2026-06-29", "Footing reinforcement tying and shuttering in progress.", 28, "Steel lot checked against test certificates.", "Workers reminded about gloves."],
