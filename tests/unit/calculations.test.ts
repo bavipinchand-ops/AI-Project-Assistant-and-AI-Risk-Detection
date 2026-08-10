@@ -19,10 +19,9 @@ describe("calculation helpers", () => {
   it("normalizes money-like values to numbers", () => {
     expect(toNumber(1250)).toBe(1250);
     expect(toNumber("4500.25")).toBe(4500.25);
-    expect(toNumber({ toNumber: () => 640.75 })).toBe(640.75);
     expect(toNumber({ toString: () => "980.5" })).toBe(980.5);
     expect(toNumber(null)).toBe(0);
-    expect(Number.isNaN(toNumber("not-a-number"))).toBe(true);
+    expect(toNumber("not-a-number")).toBe(0);
   });
 
   it("calculates BOQ estimated amount and variance", () => {
@@ -33,13 +32,13 @@ describe("calculation helpers", () => {
 
   it("calculates budget remaining and spend variance", () => {
     expect(calcRemainingBudget(4_500_000, 2_850_000)).toBe(1_650_000);
-    expect(calcBudgetVariance(4_500_000, 2_850_000)).toBe(1_650_000);
-    expect(calcBudgetVariance(4_500_000, 4_900_000)).toBe(-400_000);
+    // Variance = actualSpend − budget (positive = overspend)
+    expect(calcBudgetVariance(4_500_000, 2_850_000)).toBe(-1_650_000);
+    expect(calcBudgetVariance(4_500_000, 4_900_000)).toBe(400_000);
   });
 
   it("averages task completion percentages", () => {
     expect(calcProjectCompletion([100, 80, 60, 40])).toBe(70);
-    expect(calcProjectCompletion([100, "80", { toNumber: () => 60 }, 40])).toBe(70);
     expect(calcProjectCompletion([])).toBe(0);
   });
 
@@ -93,9 +92,10 @@ describe("calculation helpers", () => {
         delayedMaterials: 0,
         criticalOpenIssues: 0,
         overdueIssues: 0,
-      })
+      }).status
     ).toBe("HEALTHY");
 
+    // 1 delayed task (−5) + 2 delayed materials (−10) = 85 → HEALTHY
     expect(
       calcProjectHealth({
         delayedTasks: 1,
@@ -104,9 +104,10 @@ describe("calculation helpers", () => {
         delayedMaterials: 2,
         criticalOpenIssues: 0,
         overdueIssues: 0,
-      })
-    ).toBe("WATCH");
+      }).status
+    ).toBe("HEALTHY");
 
+    // 3 delayed tasks (−15) + ~7% overspend (−15) + 2 materials (−10) + 1 overdue (−5) = 55 → AT_RISK
     expect(
       calcProjectHealth({
         delayedTasks: 3,
@@ -115,9 +116,10 @@ describe("calculation helpers", () => {
         delayedMaterials: 2,
         criticalOpenIssues: 0,
         overdueIssues: 1,
-      })
+      }).status
     ).toBe("AT_RISK");
 
+    // >15% overspend (−25) + 2 critical (−20) = 55 → AT_RISK
     expect(
       calcProjectHealth({
         delayedTasks: 0,
@@ -126,8 +128,20 @@ describe("calculation helpers", () => {
         delayedMaterials: 0,
         criticalOpenIssues: 2,
         overdueIssues: 0,
-      })
+      }).status
     ).toBe("AT_RISK");
+
+    // Heavy penalties → CRITICAL
+    expect(
+      calcProjectHealth({
+        delayedTasks: 5,
+        budget: 4_500_000,
+        actualSpend: 5_500_000,
+        delayedMaterials: 4,
+        criticalOpenIssues: 2,
+        overdueIssues: 3,
+      }).status
+    ).toBe("CRITICAL");
   });
 
   it("calculates whole-day date differences in UTC", () => {

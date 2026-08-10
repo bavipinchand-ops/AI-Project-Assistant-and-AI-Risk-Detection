@@ -46,6 +46,8 @@ describe("seeded auth and dashboard data", () => {
     expect(dashboard!.project.budget).toBe(4_500_000);
     expect(dashboard!.progress).toBeGreaterThan(0);
     expect(dashboard!.budgetSummary.actualSpend).toBe(2_850_000);
-    expect(["HEALTHY", "WATCH", "AT_RISK"]).toContain(dashboard!.health);
+    expect(["HEALTHY", "AT_RISK", "CRITICAL"]).toContain(dashboard!.health.status);
+    expect(dashboard!.health.reasons.length).toBeGreaterThan(0);
+    expect(dashboard!.progress).toBeLessThanOrEqual(100);
   });
 });
